@@ -282,7 +282,7 @@ apply_window_rule({
 apply_window_rule({
   name = "tag-file-manager-common",
   match = {
-    class = "^([Tt]hunar|org.gnome.Nautilus|[Pp]cmanfm-qt)$",
+    class = "^([Tt]hunar|[Nn]emo|org.gnome.Nautilus|[Pp]cmanfm-qt)$",
   },
   tag = "+file-manager",
 })
@@ -718,7 +718,7 @@ apply_window_rule({
   match = {
     tag = "file-manager",
   },
-  opacity = "0.9 0.8",
+  opacity = "0.8 0.7",
 })
 
 apply_window_rule({
