@@ -72,5 +72,7 @@ nvim.target = '~/.config/lagos/app-colors/staging/nvim.lua'
 btop.template = 'colors-btop.theme'
 btop.target = '~/.config/lagos/app-colors/staging/btop.theme'
 
+# GTK apps' colors (Thunar, Nemo…): written by the panel (services/GtkTheme.qml), from its own palette
+
 nwg-dock.template = 'colors-nwg-dock.css'
 nwg-dock.target = '~/.config/nwg-dock-hyprland/wallust/colors-wallust.css'

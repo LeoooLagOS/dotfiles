@@ -24,6 +24,14 @@
 #                Neovim reloads it (nvim/lua/plugins/colorscheme.lua)
 #   btop         a theme file; btop.conf points at it (or back at the previous theme when off);
 #                a running btop reloads (SIGUSR2)
+#   gtk          GTK3 apps (Thunar, Nemo…) through the adw-gtk3 theme's named colors:
+#                ~/.config/gtk-3.0/lagos-colors.css, imported by gtk.css. The panel writes
+#                staging/gtk.css (services/GtkTheme.qml: its own palette for the files' mode
+#                and palette, light / dark × normal / inverted).
+#                GTK reads it at start: a file manager left running with no window quits, so
+#                its next window is new; one with a window open changes when it's closed.
+#                The folder icons take the accent too (FolderColors.sh: icons are pictures, so
+#                they get recolored copies instead of CSS)
 # Starship needs nothing: its prompt uses the terminal's colors, which wallust already sets.
 #
 #   AppColors.sh sync            every app, per the state (on each new palette: lagos-app-colors.path)
@@ -36,10 +44,12 @@ PATH=$HOME/.local/bin:$PATH
 dir=${XDG_CONFIG_HOME:-$HOME/.config}/lagos/app-colors
 stage=$dir/staging
 offfile=$dir/off
-apps=(thunderbird firefox chromium vesktop obsidian nvim btop)
+apps=(thunderbird firefox chromium vesktop obsidian nvim btop gtk)
 staged() { case $1 in firefox) echo "$stage/firefox.json" ;; chromium) echo "$stage/browser.json" ;; nvim) echo "$stage/nvim.lua" ;; btop) echo "$stage/btop.theme" ;; *) echo "$stage/$1.css" ;; esac; }
 btopconf=${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf
 btoptheme=${XDG_CONFIG_HOME:-$HOME/.config}/btop/themes/lagos-wallpaper.theme
+gtkdir=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0
+gtkimport='@import url("lagos-colors.css");'
 # Chromium browsers: policy folder · Flatpak app id · native process · profile folders (Preferences)
 chromium_policies=(/etc/brave/policies/managed /etc/opt/chrome/policies/managed /etc/chromium/policies/managed /etc/opt/edge/policies/managed)
 chromium_flatpaks=(com.brave.Browser com.google.Chrome org.chromium.Chromium com.microsoft.Edge)
@@ -71,7 +81,22 @@ targets() {
     chromium) local d; for d in "${chromium_policies[@]}"; do [ -w "$d/lagos-theme.json" ] && echo "$d/lagos-theme.json"; done ;;
     nvim) echo "$HOME/.config/lagos/nvim-colors.lua" ;;
     btop) [ -f "$btopconf" ] && echo "$btoptheme" ;;
+    gtk) echo "$gtkdir/lagos-colors.css" ;;
   esac
+}
+
+# GTK apps read their colors at start. A file manager still running with no window (Thunar's
+# daemon, Nemo) quits, so its next window starts with the new colors. With a window open it's
+# left alone: never close what's being used
+gtk_quit_idle() {
+  local clients p
+  clients=$(hyprctl clients -j 2>/dev/null) || return 0
+  for p in thunar nemo; do
+    pgrep -x "$p" >/dev/null || continue
+    jq -e --arg c "$p" 'any(.[]; (.class | ascii_downcase) == $c)' <<<"$clients" >/dev/null && continue
+    "$p" -q >/dev/null 2>&1 && echo "gtk: $p had no window open: quit, its next window takes the colors"
+  done
+  return 0
 }
 
 # After an app's colors change. btop: point btop.conf at the theme (remembering the one it had)
@@ -90,6 +115,24 @@ after() {
       pkill -USR2 -x btop 2>/dev/null || true ;;
     firefox)
       is_on firefox && command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1 || true ;;
+    gtk)
+      # gtk.css imports the colors file: the first line, since @import goes before any rule
+      if ! grep -qxF "$gtkimport" "$gtkdir/gtk.css" 2>/dev/null; then
+        { printf '%s\n' "$gtkimport"; cat "$gtkdir/gtk.css" 2>/dev/null; } > "$gtkdir/gtk.css.lagos" &&
+          mv "$gtkdir/gtk.css.lagos" "$gtkdir/gtk.css" && echo "gtk: gtk.css now imports lagos-colors.css"
+      fi
+      # The folders in the color the panel names for them (else the accent), or the theme's own when off
+      local accent="" folders n
+      if is_on gtk; then
+        for n in lagos_folder_color accent_bg_color; do
+          accent=$(sed -n "s/^@define-color $n \\(#[0-9A-Fa-f]\\{6\\}\\);.*/\\1/p" "$gtkdir/lagos-colors.css" 2>/dev/null | head -n1)
+          [ -n "$accent" ] && break
+        done
+      fi
+      folders=$("$(dirname "$(readlink -f "$0")")/FolderColors.sh" "${accent:-off}")
+      [ -n "$folders" ] && echo "$folders"
+      # Only when something changed: checked on every sync, so the folders exist after a reinstall
+      if [ "${changed:-0}" = 1 ] || [ -n "$folders" ]; then gtk_quit_idle; fi ;;
     chromium)
       # Flatpaks: remake the policy's link inside each sandbox, so the running browser rereads it
       local i id d
@@ -176,18 +219,18 @@ firefox_mode() {
 }
 
 apply() {
-  local app=$1 new t changed=0 src; src=$(staged "$app")
-  if is_on "$app" && [ -s "$src" ]; then new=$(render "$app"); else new=$(off_text "$app"); fi
+  local app=$1 new t changed=0 src what="stock colors"; src=$(staged "$app")
+  if is_on "$app" && [ -s "$src" ]; then new=$(render "$app"); what="wallpaper colors"; else new=$(off_text "$app"); fi
   while read -r t; do
     [ -n "$t" ] || continue
     mkdir -p "$(dirname "$t")"
     [ "$(cat "$t" 2>/dev/null)" = "$new" ] && continue     # unchanged: no restart, no reload
     printf '%s\n' "$new" > "$t"                              # in place: watchers see the write
     changed=1
-    echo "$app: $(is_on "$app" && echo "wallpaper colors" || echo "stock colors") → $t"
+    echo "$app: $what → $t"
   done < <(targets "$app")
   # btop.conf follows the switch even when the theme file itself didn't change
-  [ "$changed" = 1 ] || [ "$app" = btop ] && after "$app"
+  [ "$changed" = 1 ] || [ "$app" = btop ] || [ "$app" = gtk ] && after "$app"
   # Not in the policy file, so checked every time (each writes only a real change)
   [ "$app" = chromium ] && [ "$changed" = 0 ] && chromium_prefs
   [ "$app" = firefox ] && firefox_mode
@@ -198,7 +241,7 @@ case "${1:-sync}" in
   sync) for a in "${apps[@]}"; do apply "$a"; done ;;
   variant|prefs) chromium_prefs ;;          # at login (lagos-browser-variant.service)
   values) chromium_values ;;                # for BrowserRestart.sh
-  thunderbird|firefox|chromium|vesktop|obsidian|nvim|btop)
+  thunderbird|firefox|chromium|vesktop|obsidian|nvim|btop|gtk)
     app=$1
     case "${2:-}" in
       on)  [ -f "$offfile" ] && { grep -vx "$app" "$offfile" > "$offfile.tmp"; mv "$offfile.tmp" "$offfile"; } ;;

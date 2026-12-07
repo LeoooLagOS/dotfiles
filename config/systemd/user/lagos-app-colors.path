@@ -15,6 +15,7 @@ PathChanged=%h/.config/lagos/app-colors/staging/firefox.json
 PathChanged=%h/.config/lagos/app-colors/staging/browser.json
 PathChanged=%h/.config/lagos/app-colors/staging/nvim.lua
 PathChanged=%h/.config/lagos/app-colors/staging/btop.theme
+PathChanged=%h/.config/lagos/app-colors/staging/gtk.css
 
 [Install]
 WantedBy=graphical-session.target

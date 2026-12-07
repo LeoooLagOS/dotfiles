@@ -44,7 +44,7 @@ Singleton {
         wallust: true, rotate: false, rotateMin: 30,
         // Apps that follow the wallpaper colors (scripts/AppColors.sh; the state file is the truth)
         appColorsThunderbird: true, appColorsFirefox: true, appColorsBrowsers: true, browserMode: "panel", browserPalette: "panel", obsidianMode: "panel", obsidianPalette: "panel", appColorsVesktop: true, appColorsObsidian: true,
-        appColorsNvim: true, appColorsBtop: true,
+        appColorsNvim: true, appColorsBtop: true, appColorsGtk: true, gtkMode: "system", gtkPalette: "panel",
         // Night light schedule (services/Toggles.qml): "off" | "sun" | "hours";
         // the hours are minutes of the day (21:00 = 1260)
         nightSchedule: "off", nightOnAt: 1260, nightOffAt: 420,
@@ -144,7 +144,7 @@ Singleton {
                   opts: [["all", "All"]].concat(launcherGroups.map(g => [g.id, g.label])),
                   visibleIf: v => v.themeScope !== "panel" },
                 { key: "appearanceApps", label: "In the Appearance panel", help: "Apps shown below Apply to (Controls → Dark mode), each with lagOS colors or its own look, its mode and its palette", type: "chips",
-                  opts: [["browsers", "Browsers"], ["obsidian", "Obsidian"]] } ] },
+                  opts: [["browsers", "Browsers"], ["obsidian", "Obsidian"], ["files", "Files"]] } ] },
             { title: "Panel surface", rows: [
                 { key: "opacity", label: "Opacity", help: "Of the panel card · light and inverted modes add a little", type: "range", min: 50, max: 100, step: 1, unit: "%" },
                 { key: "animations", label: "Animations", help: "Color and highlight transitions", type: "switch" } ] },
@@ -320,6 +320,13 @@ Singleton {
                   visibleIf: v => v.appColorsObsidian },
                 { key: "appColorsNvim", label: "Neovim", help: "Changes at once, in every open Neovim. Its default theme, lagos-wallpaper (first in <leader>uC)", type: "switch", system: true },
                 { key: "appColorsBtop", label: "btop", help: "Changes at once. Off: back to the theme it had", type: "switch", system: true },
+                { key: "appColorsGtk", label: "Files and GTK apps", help: "Thunar, Nemo and other GTK apps, and their folder icons. Each takes the colors the next time it opens. Needs the adw-gtk3 theme", type: "switch", system: true },
+                { key: "gtkMode", label: "Files mode", help: "Light or dark, with the panel's own palette. The details GTK draws by itself stay the system's", type: "seg",
+                  opts: [["panel", "Like the panel"], ["system", "System"], ["dark", "Dark"], ["light", "Light"]],
+                  visibleIf: v => v.appColorsGtk },
+                { key: "gtkPalette", label: "Files palette", help: "Inverted: the surfaces take the wallpaper's color, like the panel's", type: "seg",
+                  opts: [["panel", "Like the panel"], ["normal", "Normal"], ["inverted", "Inverted"]],
+                  visibleIf: v => v.appColorsGtk },
                 { label: "Terminal and Starship", help: "kitty, ghostty and the prompt follow on their own", type: "info", value: "Always" },
                 { label: "Panel, bar, launchers and borders", help: "Take colors from the wallpaper, above", type: "info", value: "Always" } ] } ] },
         { id: "modes", icon: "\uf0b1", label: "Modes", lead: "What the desktop is for right now: which notifications get through, which apps the comms dock shows, caffeine, night light, dark theme, game mode, apps to open, a timer or Pomodoro. Choose one in the bar (the button right of the island) or with SUPER ALT M. What a mode turns on or off comes back when it ends.", groups: [

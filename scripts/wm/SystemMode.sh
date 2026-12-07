@@ -7,7 +7,8 @@
 # Only what light / dark needs, each step only if it changes:
 #   org.gnome.desktop.interface color-scheme (apps hear it live through the portal),
 #   the GTK theme and icon theme: the counterpart of the current ones (…-Dark ↔ …-Light,
-#   Breeze-Dark ↔ Breeze), not a random pick; gtk-3.0/4.0 settings.ini; Flatpak's GTK_THEME;
+#   Breeze-Dark ↔ Breeze, adw-gtk3-dark ↔ adw-gtk3), not a random pick; gtk-3.0/4.0 settings.ini;
+#   Flatpak's GTK_THEME;
 #   qt5ct / qt6ct colors and Kvantum (Catppuccin Mocha / Latte);
 #   the state file the panel reads (Theme.systemLight) and DarkLight.sh shares.
 # Unlike KoolDots' DarkLight.sh it doesn't rerun wallust (which recolors everything and restarts
@@ -29,11 +30,12 @@ esac
 [ "$mode" = Light ] && { other=Dark; dark=0; } || { other=Light; dark=1; }
 
 # A theme's counterpart in this mode, if it's installed: swap Dark/Light in its name,
-# or add / drop "-Dark" (Breeze ↔ Breeze-Dark); else the theme as it is
+# or add / drop "-Dark" (Breeze ↔ Breeze-Dark) or "-dark" (adw-gtk3 ↔ adw-gtk3-dark); else the theme as it is
 counterpart() {   # NAME KIND(themes|icons)
   local name=$1 kind=$2 c d
   for c in "${name//$other/$mode}" "${name//${other,,}/${mode,,}}" \
-           "$([ "$mode" = Dark ] && echo "$name-Dark" || echo "${name%-Dark}")"; do
+           "$([ "$mode" = Dark ] && echo "$name-Dark" || echo "${name%-Dark}")" \
+           "$([ "$mode" = Dark ] && echo "$name-dark" || echo "${name%-dark}")"; do
     [ "$c" = "$name" ] && continue
     for d in "$HOME/.$kind" "$HOME/.local/share/$kind" "/usr/share/$kind"; do
       [ -d "$d/$c" ] && { echo "$c"; return; }

@@ -93,7 +93,7 @@ Singleton {
     // the apps turned off in app-colors/off (missing = all on); the switches follow it
     readonly property var appColorKeys: ({ appColorsThunderbird: "thunderbird", appColorsFirefox: "firefox", appColorsBrowsers: "chromium",
                                            appColorsVesktop: "vesktop", appColorsObsidian: "obsidian",
-                                           appColorsNvim: "nvim", appColorsBtop: "btop" })
+                                           appColorsNvim: "nvim", appColorsBtop: "btop", appColorsGtk: "gtk" })
     FileView {
         id: appColorsState
         property var off: []
