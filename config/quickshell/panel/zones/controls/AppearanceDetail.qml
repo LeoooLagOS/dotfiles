@@ -15,7 +15,7 @@ import "../../services"
 //                      Settings → Wallpaper → Apps that follow the colors
 //     browsers   appColorsBrowsers (+ Firefox's) · browserMode / browserPalette (services/BrowserTheme.qml)
 //     obsidian   appColorsObsidian · obsidianMode / obsidianPalette (services/ObsidianTheme.qml)
-//     files      appColorsGtk · gtkMode / gtkPalette (services/GtkTheme.qml): Thunar, Nemo, GTK apps
+//     files      appColorsGtk · gtkMode / gtkPalette (services/GtkTheme.qml): GTK, Qt and KDE apps
 Zone {
     id: root
     // The apps that can take a look of their own: name, icon, the switch(es) for lagOS colors
@@ -25,7 +25,7 @@ Zone {
                     mode: "browserMode", palette: "browserPalette" },
         obsidian: { label: "Obsidian", icon: "\uf02d", on: ["appColorsObsidian"],
                     mode: "obsidianMode", palette: "obsidianPalette" },
-        files: { label: Tr.t("Files"), icon: "\uf07b", on: ["appColorsGtk"],
+        files: { label: Tr.t("GTK, Qt and KDE apps"), icon: "\uf07b", on: ["appColorsGtk"],
                  mode: "gtkMode", palette: "gtkPalette" }
     })
     title: Tr.t("Appearance")

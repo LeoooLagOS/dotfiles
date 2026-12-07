@@ -24,12 +24,20 @@
 #                Neovim reloads it (nvim/lua/plugins/colorscheme.lua)
 #   btop         a theme file; btop.conf points at it (or back at the previous theme when off);
 #                a running btop reloads (SIGUSR2)
-#   gtk          GTK3 apps (Thunar, Nemo…) through the adw-gtk3 theme's named colors:
-#                ~/.config/gtk-3.0/lagos-colors.css, imported by gtk.css. The panel writes
+#   gtk          Every app with the system's look. GTK3 and GTK4 apps (Thunar, Nemo, libadwaita)
+#                through the named colors of adw-gtk3 / libadwaita: lagos-colors.css in
+#                ~/.config/gtk-3.0 and gtk-4.0, imported by each gtk.css. Qt apps follow GTK
+#                (QT_QPA_PLATFORMTHEME=gtk3), at their next start. KDE apps take their colors
+#                from a KDE color scheme instead: the panel's staging/kde.colors is installed as
+#                "Lagos" and named for every KDE app in kdeglobals ([UiSettings] ColorScheme),
+#                read at the app's start; off: removed. The panel writes
 #                staging/gtk.css (services/GtkTheme.qml: its own palette for the files' mode
 #                and palette, light / dark × normal / inverted).
-#                GTK reads it at start: a file manager left running with no window quits, so
-#                its next window is new; one with a window open changes when it's closed.
+#                Live: colors.css imports the same file and is written again on each change,
+#                which KDE's colorreload-gtk-module (GTK_MODULES, set for the session in
+#                config/hypr/lua/env.lua) watches: every running GTK3 app reloads its colors.
+#                An app started without the module reads them at its next start: a file
+#                manager left running like that with no window quits, so its next window is new.
 #                The folder icons take the accent too (FolderColors.sh: icons are pictures, so
 #                they get recolored copies instead of CSS)
 # Starship needs nothing: its prompt uses the terminal's colors, which wallust already sets.
@@ -49,6 +57,7 @@ staged() { case $1 in firefox) echo "$stage/firefox.json" ;; chromium) echo "$st
 btopconf=${XDG_CONFIG_HOME:-$HOME/.config}/btop/btop.conf
 btoptheme=${XDG_CONFIG_HOME:-$HOME/.config}/btop/themes/lagos-wallpaper.theme
 gtkdir=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-3.0
+gtk4dir=${XDG_CONFIG_HOME:-$HOME/.config}/gtk-4.0
 gtkimport='@import url("lagos-colors.css");'
 # Chromium browsers: policy folder · Flatpak app id · native process · profile folders (Preferences)
 chromium_policies=(/etc/brave/policies/managed /etc/opt/chrome/policies/managed /etc/chromium/policies/managed /etc/opt/edge/policies/managed)
@@ -81,18 +90,53 @@ targets() {
     chromium) local d; for d in "${chromium_policies[@]}"; do [ -w "$d/lagos-theme.json" ] && echo "$d/lagos-theme.json"; done ;;
     nvim) echo "$HOME/.config/lagos/nvim-colors.lua" ;;
     btop) [ -f "$btopconf" ] && echo "$btoptheme" ;;
-    gtk) echo "$gtkdir/lagos-colors.css" ;;
+    gtk) echo "$gtkdir/lagos-colors.css"; echo "$gtk4dir/lagos-colors.css" ;;
   esac
 }
 
-# GTK apps read their colors at start. A file manager still running with no window (Thunar's
-# daemon, Nemo) quits, so its next window starts with the new colors. With a window open it's
-# left alone: never close what's being used
+# gtk.css and colors.css import the colors file: the first line, since @import goes before any rule
+gtk_import() {
+  local css=$1
+  grep -qxF "$gtkimport" "$css" 2>/dev/null && return 0
+  { printf '%s\n' "$gtkimport"; cat "$css" 2>/dev/null; } > "$css.lagos" && mv "$css.lagos" "$css" &&
+    echo "gtk: ${css#"$HOME/"} now imports lagos-colors.css"
+}
+# KDE apps don't take their colors from GTK: outside Plasma each one picks Breeze by itself, unless
+# a scheme is named for it. The panel's scheme (staging/kde.colors) is installed as the KDE color
+# scheme "Lagos" and named in kdeglobals as [UiSettings] ColorScheme, a key every KDE app reads as
+# its own choice (kdeglobals is under every app's settings). Read when the app starts.
+# Off: the key and the scheme are removed, and the apps go back to their own.
+kde_colors() {
+  command -v kwriteconfig6 >/dev/null && command -v kreadconfig6 >/dev/null || return 0
+  local src=$stage/kde.colors scheme=${XDG_DATA_HOME:-$HOME/.local/share}/color-schemes/Lagos.colors cur new
+  cur=$(kreadconfig6 --file kdeglobals --group UiSettings --key ColorScheme 2>/dev/null)
+  if is_on gtk && [ -s "$src" ]; then
+    new=$(sed 's/^Name=.*/Name=Lagos/' "$src")
+    if [ "$(cat "$scheme" 2>/dev/null)" != "$new" ]; then
+      mkdir -p "$(dirname "$scheme")" && printf '%s\n' "$new" > "$scheme" && echo "kde: color scheme → $scheme"
+    fi
+    [ "$cur" = Lagos ] || { kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme Lagos && echo "kde: apps use the Lagos scheme"; }
+  elif [ "$cur" = Lagos ]; then
+    kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme --delete && rm -f "$scheme" && echo "kde: apps back to their own colors"
+  fi
+  return 0
+}
+# Running GTK3 apps reload their colors when colors.css is written (KDE's colorreload-gtk-module
+# watches that one file): written again as it is, in place, so the watchers see it
+gtk_reload() {
+  local css=$gtkdir/colors.css text
+  text=$(cat "$css" 2>/dev/null) && printf '%s\n' "$text" > "$css"
+}
+# An app started without that module reads its colors only at start. A file manager still
+# running like that with no window (Thunar's daemon, Nemo) quits, so its next window starts
+# with the new colors. With a window open it's left alone: never close what's being used
 gtk_quit_idle() {
-  local clients p
+  local clients p pid stale
   clients=$(hyprctl clients -j 2>/dev/null) || return 0
   for p in thunar nemo; do
-    pgrep -x "$p" >/dev/null || continue
+    stale=0
+    for pid in $(pgrep -x "$p"); do grep -q colorreload "/proc/$pid/maps" 2>/dev/null || stale=1; done
+    [ "$stale" = 1 ] || continue
     jq -e --arg c "$p" 'any(.[]; (.class | ascii_downcase) == $c)' <<<"$clients" >/dev/null && continue
     "$p" -q >/dev/null 2>&1 && echo "gtk: $p had no window open: quit, its next window takes the colors"
   done
@@ -116,11 +160,11 @@ after() {
     firefox)
       is_on firefox && command -v pywalfox >/dev/null && pywalfox update >/dev/null 2>&1 || true ;;
     gtk)
-      # gtk.css imports the colors file: the first line, since @import goes before any rule
-      if ! grep -qxF "$gtkimport" "$gtkdir/gtk.css" 2>/dev/null; then
-        { printf '%s\n' "$gtkimport"; cat "$gtkdir/gtk.css" 2>/dev/null; } > "$gtkdir/gtk.css.lagos" &&
-          mv "$gtkdir/gtk.css.lagos" "$gtkdir/gtk.css" && echo "gtk: gtk.css now imports lagos-colors.css"
-      fi
+      # gtk.css: what an app reads at start. colors.css: what a running one reloads
+      gtk_import "$gtkdir/gtk.css"
+      gtk_import "$gtkdir/colors.css"
+      gtk_import "$gtk4dir/gtk.css"
+      kde_colors
       # The folders in the color the panel names for them (else the accent), or the theme's own when off
       local accent="" folders n
       if is_on gtk; then
@@ -129,10 +173,15 @@ after() {
           [ -n "$accent" ] && break
         done
       fi
-      folders=$("$(dirname "$(readlink -f "$0")")/FolderColors.sh" "${accent:-off}")
+      # …and the symbols inside them in the color the panel picked for contrast (else the script picks)
+      local symbol=""
+      [ -n "$accent" ] && symbol=$(sed -n 's/^@define-color lagos_folder_symbol_color \(#[0-9A-Fa-f]\{6\}\);.*/\1/p' "$gtkdir/lagos-colors.css" 2>/dev/null | head -n1)
+      folders=$("$(dirname "$(readlink -f "$0")")/FolderColors.sh" "${accent:-off}" ${symbol:+"$symbol"})
       [ -n "$folders" ] && echo "$folders"
-      # Only when something changed: checked on every sync, so the folders exist after a reinstall
-      if [ "${changed:-0}" = 1 ] || [ -n "$folders" ]; then gtk_quit_idle; fi ;;
+      # Only when something changed (this runs on every sync, so the folders exist after a
+      # reinstall). The folders are written before the reload: the apps look their icons up
+      # again as they restyle, and find the new ones
+      if [ "${changed:-0}" = 1 ] || [ -n "$folders" ]; then gtk_reload; gtk_quit_idle; fi ;;
     chromium)
       # Flatpaks: remake the policy's link inside each sandbox, so the running browser rereads it
       local i id d
