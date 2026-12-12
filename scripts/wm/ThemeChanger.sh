@@ -255,20 +255,11 @@ if wallust "${wallust_args[@]}" theme -- "${choice}" >"$wallust_log" 2>&1; then
     "Global theme changed" "Selected: ${choice}"
 
   # Wait until template targets exist, are newer than start_ts, and are stable (size/mtime stops changing)
-  # Ensure Ghostty directory exists so Wallust can write target even if Ghostty isn't installed
-  mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty" || true
-
   targets=(
     "${XDG_CONFIG_HOME:-$HOME/.config}/waybar/wallust/colors-waybar.css"
     "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/rofi/wallust/colors-rofi.rasi"
     "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/wallust/wallust-hyprland.conf"
   )
-
-  # Normalize Ghostty palette syntax in case upstream templates or older targets used ':'
-  ghostty_conf="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/wallust.conf"
-  if [ -f "$ghostty_conf" ]; then
-    sed -i -E 's/^(\s*palette\s*=\s*)([0-9]{1,2}):/\1\2=/' "$ghostty_conf" 2>/dev/null || true
-  fi
 
   # Phase 1: appearance + freshness
   for _ in $(seq 1 100); do # up to ~10s
@@ -349,10 +340,6 @@ if wallust "${wallust_args[@]}" theme -- "${choice}" >"$wallust_log" 2>&1; then
     for pid in $(pidof kitty); do kill -SIGUSR1 "$pid" 2>/dev/null || true; done
   fi
 
-  # Ask ghostty to reload its config so the updated wallust.conf is applied
-  if pidof ghostty >/dev/null; then
-    for pid in $(pidof ghostty); do kill -SIGUSR2 "$pid" 2>/dev/null || true; done
-  fi
 else
   have_notify && notify-send -u critical -a ThemeChanger \
     -h string:x-dunst-stack-tag:themechanger \

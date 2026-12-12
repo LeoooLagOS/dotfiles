@@ -222,8 +222,6 @@ if [[ "$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/lagos/wallust" 2>/dev/null || ec
   exit 0
 fi
 
-# Ensure Ghostty directory exists so Wallust can write target even if Ghostty isn't installed
-mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty" || true
 wait_for_templates() {
   shift
   local files=("$@")
@@ -375,18 +373,5 @@ fi
     fi
   fi
 
-  # Normalize Ghostty palette syntax in case ':' was used by older files
-  if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/wallust.conf" ]; then
-    sed -i -E 's/^(\s*palette\s*=\s*)([0-9]{1,2}):/\1\2=/' "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/wallust.conf" 2>/dev/null || true
-  fi
-
-  # Light wait for Ghostty colors file to be present then signal Ghostty to reload (SIGUSR2)
-  for _ in 1 2 3; do
-    [ -s "${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/wallust.conf" ] && break
-    sleep 0.1
-  done
-  if pidof ghostty >/dev/null; then
-    for pid in $(pidof ghostty); do kill -SIGUSR2 "$pid" 2>/dev/null || true; done
-  fi
   # Hyprland reload/keyword updates are applied above to avoid delayed color/gap updates.
 ) >/dev/null 2>&1 &
