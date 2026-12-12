@@ -1,6 +1,6 @@
 # 🔭 config/quickshell — Overviews & panel
 
-[Quickshell](https://quickshell.org/) configurations: two overviews taken from KoolDots and a custom side panel. Each one is linked individually into `~/.config/quickshell/`, so the Wallust-generated `~/.config/quickshell/qml_color.json` stays a local file outside the repo.
+[Quickshell](https://quickshell.org/) configurations: two overviews taken from KoolDots and a custom side panel. Each one is linked individually into `~/.config/quickshell/`.
 
 | Config | Keybind | What it shows |
 |---|---|---|

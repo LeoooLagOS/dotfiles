@@ -46,12 +46,6 @@ rofi.target = '~/.config/hypr/rofi/wallust/colors-rofi.rasi'
 waybar.template = 'colors-waybar.css'
 waybar.target = '~/.config/waybar/wallust/colors-waybar.css'
 
-ghostty.template = 'colors-ghostty.conf'
-ghostty.target = '~/.config/ghostty/wallust.conf'
-
-quickshell.template = 'qml_color.json'
-quickshell.target = '~/.config/quickshell/qml_color.json'
-
 # Apps that follow the colors (panel: Settings → Wallpaper): wallust writes to staging,
 # scripts/AppColors.sh copies into each app whose switch is on (lagos-app-colors.path)
 thunderbird.template = 'colors-thunderbird.css'
@@ -60,8 +54,7 @@ thunderbird.target = '~/.config/lagos/app-colors/staging/thunderbird.css'
 vesktop.template = 'colors-vesktop.css'
 vesktop.target = '~/.config/lagos/app-colors/staging/vesktop.css'
 
-obsidian.template = 'colors-obsidian.css'
-obsidian.target = '~/.config/lagos/app-colors/staging/obsidian.css'
+# Obsidian's snippet: written by the panel (services/ObsidianTheme.qml), from its own palette
 
 firefox.template = 'colors-firefox.json'
 firefox.target = '~/.config/lagos/app-colors/staging/firefox.json'

@@ -26,7 +26,7 @@ The other `lua/*.lua` modules are templates and helpers; they are not loaded dir
 | `UserConfigs/` | User layer: personal overrides (`user_*.lua` / `User*.conf`), kept across upstream updates |
 | `animations/` | Animation presets; `scripts/Animations.sh` copies the chosen one into `UserConfigs/user_animations.lua` |
 | `rofi/` | Rofi launcher configs (`config-*.rasi`) and `themes/` |
-| `wallust/` | Wallust templates that recolor Hyprland, Kitty, Ghostty, Rofi, Waybar, SwayNC, nwg-dock, Cava and Quickshell from the wallpaper |
+| `wallust/` | Wallust templates that recolor Hyprland, Kitty, Rofi, Waybar (the panel reads this one), nwg-dock, Cava and the apps that follow the colors from the wallpaper |
 | `Monitor_Profiles/` | Ready-made monitor layouts, selectable with `scripts/MonitorProfiles.sh` |
 | `hyprlock*.conf`, `hypridle.conf` | Lock screen (1080p / 2K variants) and idle behavior |
 | `scripts`, `UserScripts` | Symlinks to [`scripts/wm`](../../scripts/README.md#wm--window-manager-control-engine) in this repo; `UserScripts` is the upstream path still used by Waybar modules and some keybinds |
