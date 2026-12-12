@@ -66,6 +66,7 @@ btrfs-progs
 bzip2
 cabextract
 cargo
+cava
 ccache
 chrony
 cifs-utils
@@ -105,11 +106,9 @@ default-fonts-other-sans
 default-fonts-other-serif
 deltarpm
 desktop-backgrounds-gnome
-dgop
 dhcp-client
 diffstat
 distrobox
-dms
 dnf5
 dnf5-plugins
 dnsmasq
@@ -146,7 +145,6 @@ firewalld
 flatpak-kcm
 flatseal
 fontawesome-fonts-all
-foot
 fpaste
 fprintd-pam
 fwupd
@@ -159,7 +157,6 @@ gettext
 gfs2-utils
 gh
 ghostscript
-ghostty
 gimp
 git
 git-delta
@@ -359,9 +356,7 @@ mailcap
 make
 man-db
 man-pages
-mangowm
 mariadb-server
-matugen
 maven
 mcelog
 mdadm

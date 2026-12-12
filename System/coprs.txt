@@ -5,14 +5,12 @@ atim/lazydocker
 atim/lazygit
 atim/starship
 avengemedia/danklinux
-avengemedia/dms
 erikreider/SwayNotificationCenter
 errornointernet/packages
 lihaohong/yazi
 opuk/bottom
 phracek/PyCharm
 scottames/awww
-scottames/ghostty
 sdegler/hyprland
 tofik/nwg-shell
 wezfurlong/wezterm-nightly
